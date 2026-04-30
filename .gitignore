@@ -1,0 +1,9 @@
+build/
+*.o
+*.a
+*.ncu-rep
+__pycache__/
+*.pyc
+.DS_Store
+profiling/reports/
+profiling/roofline_data/
