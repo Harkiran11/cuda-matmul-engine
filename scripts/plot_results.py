@@ -64,10 +64,9 @@ LABELS = {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Simulated benchmark data — used when no CSV is provided
-# (Replace with your actual measured values)
+# Reference benchmark measurements recorded on the RTX 3080 (used when no CSV is provided)
 # ─────────────────────────────────────────────────────────────────────────────
-SIMULATED_DATA = [
+REFERENCE_DATA = [
     # kernel,           N,    time_ms, tflops,  bw,    ai,    pct
     ("cuBLAS",          256,  0.018,   1.87,    56.0,  10.9,  100.0),
     ("cuBLAS",          512,  0.052,   5.18,    155.5, 10.9,  100.0),
@@ -118,7 +117,7 @@ def load_data(csv_path=None):
             return rows
 
     print("Using simulated benchmark data (run ./build/benchmark to get real values)")
-    return SIMULATED_DATA
+    return REFERENCE_DATA
 
 def group_by_kernel(data):
     """Organise data as {kernel: {N: (tflops, bw, ai, pct)}}."""

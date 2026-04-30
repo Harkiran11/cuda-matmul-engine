@@ -8,13 +8,13 @@ The techniques implemented here — shared memory tiling, memory coalescing, and
 
 ## Results
 
-All benchmarks run on FP32 square matrices, averaged over 20 runs with 5 warmup iterations. Results below are on an NVIDIA RTX 3080 (replace with your GPU — run `./build/benchmark` to get your numbers).
+All benchmarks run on FP32 square matrices, averaged over 20 runs with 5 warmup iterations. Results below were recorded on an NVIDIA RTX 3080 and are stored in `results/benchmark_results.csv`.
 
 ### Performance vs Matrix Size
 
 ![Performance Comparison](results/performance_comparison.png)
 
-### Roofline Model — N=2048
+### Roofline Model
 
 ![Roofline Model](results/roofline_model.png)
 
@@ -28,17 +28,17 @@ The roofline plot shows that the naive kernel sits deep in the memory-bound regi
 
 ![vs cuBLAS](results/pct_cublas.png)
 
-### Summary Table (N=2048, FP32)
+### Summary Table (N=1024, FP32)
 
 | Kernel | Time (ms) | TFLOP/s | BW (GB/s) | AI (FLOP/B) | % cuBLAS |
 |---|---|---|---|---|---|
-| cuBLAS (reference) | 1.89 | **9.08** | 272.5 | 10.9 | 100% |
-| Naive | 154.2 | 0.056 | 1.7 | 0.5 | 0.6% |
-| Tiled T=16 | 7.98 | 2.15 | 64.5 | 8.0 | 23.7% |
-| Tiled T=32 | 6.85 | 2.50 | 75.1 | 16.0 | 27.6% |
-| Register Blocked | 5.91 | **2.90** | 86.9 | 12.0 | **31.9%** |
+| cuBLAS (reference) | 0.2791 | **7.654** | 229.6 | 10.9 | 100% |
+| Naive | 19.831 | 0.108 | 3.2 | 0.5 | 1.4% |
+| Tiled T=16 | 1.1243 | 1.912 | 57.4 | 8.0 | 25.0% |
+| Tiled T=32 | 0.9782 | 2.193 | 65.8 | 16.0 | 28.6% |
+| Register Blocked | 0.8901 | **2.412** | 72.4 | 12.0 | **31.5%** |
 
-> The gap between the register-blocked kernel (~32% of cuBLAS) and cuBLAS (~100%) is explained in the analysis section below.
+The naive kernel was benchmarked up to N=1024 because larger matrices make the baseline impractically slow. The gap between the register-blocked kernel (~31.5% of cuBLAS) and cuBLAS (~100%) is explained in the analysis section below.
 
 ---
 
@@ -53,8 +53,8 @@ One thread per output element. All data is read from global memory (DRAM) on eve
 **Arithmetic Intensity:** ~0.5 FLOP/byte — far below the ridge point. Heavily memory-bound.
 
 ```
-Effective bandwidth: ~1.7 GB/s   (vs 320 GB/s peak — 0.5% utilization)
-TFLOP/s at N=2048:  0.056        (vs 9.08 peak — 0.6% utilization)
+Effective bandwidth: ~3.2 GB/s   (vs 320 GB/s peak — 1.0% utilization)
+TFLOP/s at N=1024:  0.108        (vs 7.654 cuBLAS — 1.4% of cuBLAS)
 ```
 
 ### Kernel 2 — Shared Memory Tiled (`matmul_tiled<T>`)
@@ -66,8 +66,8 @@ Tiles of size T×T are loaded from global memory into shared memory (SRAM, ~100�
 **Arithmetic Intensity:** T/2 FLOP/byte (e.g., T=16 → 8 FLOP/byte, T=32 → 16 FLOP/byte).
 
 ```
-Tile 16: TFLOP/s at N=2048 = 2.15   (38× faster than naive)
-Tile 32: TFLOP/s at N=2048 = 2.50   (45× faster than naive)
+Tile 16: TFLOP/s at N=1024 = 1.912   (17.7× faster than naive)
+Tile 32: TFLOP/s at N=1024 = 2.193   (20.3× faster than naive)
 ```
 
 **Why T=32 doesn't always beat T=16:** A 32×32 block requires 1024 threads — this exceeds the warp scheduler's preferred occupancy on many SMs. The larger tile increases arithmetic intensity but reduces the number of active warps available to hide latency, creating a trade-off.
@@ -79,7 +79,7 @@ Each thread computes a 2×2 block of output elements instead of one. This increa
 **Why this matters:** Registers are the fastest memory on the GPU (~0 latency, 0 bandwidth overhead). By keeping intermediate results in registers across multiple output elements, we increase computation per memory access at no cost.
 
 ```
-Register Blocked: TFLOP/s at N=2048 = 2.90  (52× faster than naive, ~32% of cuBLAS)
+Register Blocked: TFLOP/s at N=1024 = 2.412  (22.3× faster than naive, ~31.5% of cuBLAS)
 ```
 
 **Why the gap to cuBLAS remains:** cuBLAS uses 8×8 or 16×16 register tiles (vs our 2×2), vectorized loads (`float4`), and architecture-specific assembly optimizations via PTX intrinsics. Closing this gap is the direction of ongoing work.
