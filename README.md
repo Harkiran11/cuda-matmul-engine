@@ -261,4 +261,4 @@ sudo ./profiling/ncu_profile.sh
 - [CUDA C++ Best Practices Guide — NVIDIA](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/)
 - [FlashAttention-2 — Dao (2023)](https://arxiv.org/abs/2307.08691)
 - [CUTLASS: Fast Linear Algebra in CUDA C++ — NVIDIA](https://github.com/NVIDIA/cutlass)
-- [Roofline Model — Williams, Waterman, Patterson (2009)](https://people.eecs.berkeley.edu/~kubitron/cs252/handouts/papers/RooflineVyNoYellow.pdf)
+- [Roofline Model — Williams, Waterman, Patterson (2009), NERSC overview](https://docs.nersc.gov/tools/performance/roofline)
