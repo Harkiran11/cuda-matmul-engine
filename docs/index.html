@@ -4,24 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CUDA Matmul Engine | Roofline Explorer</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23f59e0b'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-size='15' font-weight='700' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f7f8fa'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%230f6fa8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-size='15' font-weight='700' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E">
   <style>
     :root {
-      --bg: #0b1220;
-      --panel: #121d31;
-      --panel-2: #17243c;
-      --line: #273854;
-      --ink: #e7effa;
-      --muted: #92a6c2;
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --green: #34d399;
-      --violet: #a78bfa;
-      --red: #fb7185;
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --panel-2: #f4f7fb;
+      --line: #dce4ee;
+      --ink: #172033;
+      --muted: #5b6b80;
+      --cyan: #0f6fa8;
+      --amber: #b45309;
+      --green: #0f766e;
+      --violet: #6d28d9;
+      --red: #be123c;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
-    .banner { background: #08101c; border-bottom: 1px solid var(--line); color: var(--muted); padding: 10px 22px; font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .banner { background: #eef2f7; border-bottom: 1px solid var(--line); color: var(--muted); padding: 10px 22px; font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .banner a { color: var(--cyan); text-decoration: none; font-weight: 600; }
     .wrap { max-width: 1160px; margin: 0 auto; padding: 28px 22px 42px; }
     .eyebrow { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); }
@@ -30,26 +30,26 @@
     .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 22px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
     .controls .label { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 4px; }
     .controls button { border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); padding: 7px 13px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
-    .controls button.active { background: var(--cyan); border-color: var(--cyan); color: #06101d; font-weight: 700; }
+    .controls button.active { background: var(--cyan); border-color: var(--cyan); color: #ffffff; font-weight: 700; }
     .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
     .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
     .card h2 { margin: 0 0 4px; font-size: 17px; }
     .card .sub { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .chart-box { background: #0e1729; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+    .chart-box { background: #fbfcfe; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
     svg { display: block; width: 100%; height: auto; }
-    .gridline { stroke: #22314b; stroke-width: 1; }
-    .axis-label { fill: #8fa4bf; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+    .gridline { stroke: #e2e8f0; stroke-width: 1; }
+    .axis-label { fill: #64748b; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
     .roof-mem { stroke: var(--amber); stroke-width: 2; stroke-dasharray: 6 4; }
     .roof-compute { stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 4; }
     .roof-label { fill: var(--amber); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
     .roof-label.compute { fill: var(--green); }
-    .pt-label { fill: #e7effa; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+    .pt-label { fill: #172033; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); }
     th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
     .num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
-    .bar-track { height: 9px; background: #1d2b45; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .bar-track { height: 9px; background: #e8eef5; border-radius: 999px; overflow: hidden; margin-top: 5px; }
     .bar-fill { height: 100%; border-radius: 999px; }
     .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
     .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -125,7 +125,7 @@
       ["tiled_32",256,0.0381,0.886,26.57,16.00,47.28],["tiled_32",512,0.1913,1.408,42.25,16.00,27.17],["tiled_32",1024,0.9782,2.193,65.80,16.00,28.65],["tiled_32",2048,6.8510,2.503,75.08,16.00,27.56],["tiled_32",4096,54.211,2.609,78.27,16.00,26.96],
       ["register_blocked",256,0.0352,0.959,28.77,12.00,51.17],["register_blocked",512,0.1721,1.581,47.42,12.00,30.50],["register_blocked",1024,0.8901,2.412,72.35,12.00,31.51],["register_blocked",2048,5.9120,2.896,86.88,12.00,31.89],["register_blocked",4096,46.831,3.022,90.66,12.00,31.23]
     ];
-    const COLORS = {cuBLAS:"#94a3b8", naive:"#fb7185", tiled_16:"#38bdf8", tiled_32:"#a78bfa", register_blocked:"#34d399"};
+    const COLORS = {cuBLAS:"#64748b", naive:"#dc2626", tiled_16:"#0284c7", tiled_32:"#7c3aed", register_blocked:"#059669"};
     const LABELS = {cuBLAS:"cuBLAS", naive:"Naive", tiled_16:"Tiled T=16", tiled_32:"Tiled T=32", register_blocked:"Register blocked"};
     const ORDER = ["cuBLAS","naive","tiled_16","tiled_32","register_blocked"];
 
@@ -171,14 +171,14 @@
       const ridge = 10 / 0.32;
       svg.appendChild(el('line',{x1:X(0),y1:Y(0),x2:X(ridge),y2:Y(10),class:'roof-mem'}));
       svg.appendChild(el('line',{x1:X(ridge),y1:Y(10),x2:X(xMax),y2:Y(10),class:'roof-compute'}));
-      svg.appendChild(el('circle',{cx:X(ridge),cy:Y(10),r:4,fill:'#34d399'}));
+      svg.appendChild(el('circle',{cx:X(ridge),cy:Y(10),r:4,fill:'#0f766e'}));
 
       const visible = ORDER.filter(k => byKernel[k]);
       visible.forEach((kernel, i) => {
         const [, , , tflops, , ai] = byKernel[kernel];
         const cx = X(ai), cy = Y(tflops);
-        svg.appendChild(el('circle',{cx,cy,r:10,fill:COLORS[kernel],stroke:'#0b1220','stroke-width':2}));
-        svg.appendChild(el('text',{x:cx,y:cy+3.5,'text-anchor':'middle',class:'pt-label',style:'fill:#06101d;font-weight:700;font-size:10px'},String(i+1)));
+        svg.appendChild(el('circle',{cx,cy,r:10,fill:COLORS[kernel],stroke:'#ffffff','stroke-width':2}));
+        svg.appendChild(el('text',{x:cx,y:cy+3.5,'text-anchor':'middle',class:'pt-label',style:'fill:#ffffff;font-weight:700;font-size:10px'},String(i+1)));
       });
       document.getElementById('roof-legend').innerHTML = visible.map((k,i) =>
         `<span><span class="dot" style="background:${COLORS[k]};margin:0 6px 0 0;vertical-align:middle"></span>${i+1}. ${LABELS[k]}</span>`
